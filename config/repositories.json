@@ -1,16 +1,16 @@
 {
   "repositories": [
-    "arkawick/scipy",
-    "arkawick/numpy"
+    "arkawick/pandas-test",
+    "arkawick/requests-test"
   ],
   "workflow_config": {
-    "ort_workflow_name": "action_ort_llm_workflow_deploy.yml",
+    "ort_workflow_name": "advanced-integrated-workflow.yml",
     "target_branch": "main",
     "max_parallel": 3,
     "trigger_delay_seconds": 10
   },
   "dashboard_config": {
     "page_title": "Multi-Repository ORT Dashboard",
-    "organization_name": "Your Organization"
+    "organization_name": "Sample Organization"
   }
 }
