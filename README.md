@@ -1,4 +1,4 @@
-# 🎯 Multi-Repository ORT Management (Unified)
+# Multi-Repository ORT Management (Unified)
 
 **Complete solution for orchestrating and monitoring ORT (OSS Review Toolkit) analysis across multiple GitHub repositories - all in one place.**
 
@@ -313,13 +313,13 @@ Change target branch for ORT workflows in `config/repositories.json`:
 ### **Complete Flow**
 
 ```
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  1. SCHEDULED TRIGGER (2 AM UTC)   │
-│     OR Manual Run                   │
-└──────────────┬──────────────────────┘
+│     OR Manual Run                  │
+└──────────────┬─────────────────────┘
                │
                ▼
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  2. ORCHESTRATOR WORKFLOW          │
 │  ┌────────────────────────────┐    │
 │  │ Matrix expands to jobs:    │    │
@@ -328,47 +328,47 @@ Change target branch for ORT workflows in `config/repositories.json`:
 │  │  - Job 3: pandas           │    │
 │  └────────────────────────────┘    │
 │  Triggers run in parallel (max 3)  │
-└──────────────┬──────────────────────┘
+└──────────────┬─────────────────────┘
                │
                ▼
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  3. TARGET REPOS EXECUTE ORT       │
-│  ┌──────┐  ┌──────┐  ┌──────┐     │
-│  │scipy │  │numpy │  │pandas│     │
-│  │ ORT  │  │ ORT  │  │ ORT  │     │
-│  │runs  │  │runs  │  │runs  │     │
-│  └──┬───┘  └──┬───┘  └──┬───┘     │
+│  ┌──────┐  ┌──────┐  ┌──────┐      │
+│  │scipy │  │numpy │  │pandas│      │
+│  │ ORT  │  │ ORT  │  │ ORT  │      │
+│  │runs  │  │runs  │  │runs  │      │
+│  └──┬───┘  └──┬───┘  └──┬───┘      │
 │     │         │         │          │
 │     └─────────┴─────────┘          │
 │      Results stored in repos       │
-└──────────────┬──────────────────────┘
+└──────────────┬─────────────────────┘
                │
                │ Wait ~1 hour
                ▼
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  4. SCHEDULED TRIGGER (3 AM UTC)   │
-│     OR Manual Run                   │
-└──────────────┬──────────────────────┘
+│     OR Manual Run                  │
+└──────────────┬─────────────────────┘
                │
                ▼
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  5. DASHBOARD WORKFLOW             │
 │  ┌────────────────────────────┐    │
 │  │ Fetch latest run status    │    │
 │  │ via GitHub API for each:   │    │
-│  │  - scipy ✅ Success        │    │
-│  │  - numpy ✅ Success        │    │
-│  │  - pandas ⚠️ Warnings      │    │
+│  │  - scipy -- Success        │    │
+│  │  - numpy -- Success        │    │
+│  │  - pandas -- Warnings      │    │
 │  └────────────────────────────┘    │
 │  Generate JSON + HTML dashboard    │
-└──────────────┬──────────────────────┘
+└──────────────┬─────────────────────┘
                │
                ▼
-┌─────────────────────────────────────┐
+┌────────────────────────────────────┐
 │  6. DEPLOY TO GITHUB PAGES         │
 │  Dashboard live at:                │
 │  https://yourorg.github.io/ort/    │
-└─────────────────────────────────────┘
+└────────────────────────────────────┘
 ```
 
 ### **Why Two Separate Workflows?**
