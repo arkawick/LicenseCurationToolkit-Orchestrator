@@ -45,22 +45,22 @@ This **unified repository** combines two powerful workflows into a single deploy
 ## 🏗️ Architecture
 
 ```
-┌─────────────────────────────────────────────┐
-│  Multi-Repo ORT Management Repository      │
-│  (This single unified repo)                │
-│                                             │
+┌───────────────────────────────────────────┐
+│  Multi-Repo ORT Management Repository     │
+│  (This single unified repo)               │
+│                                           │
 │  ┌────────────────────────────────────┐   │
 │  │  Workflow 1: Orchestrator          │   │
 │  │  • Runs at 2 AM UTC daily          │   │
 │  │  • Triggers ORT scans in all repos │   │
 │  │  • Parallel execution (3 at a time)│   │
 │  └──────────────┬─────────────────────┘   │
-│                 │                           │
-│                 ▼                           │
-│         [Target Repos Run ORT]             │
-│         (~15-30 minutes)                   │
-│                 │                           │
-│                 ▼                           │
+│                 │                         │
+│                 ▼                         │
+│         [Target Repos Run ORT]            │
+│         (~15-30 minutes)                  │
+│                 │                         │
+│                 ▼                         │
 │  ┌────────────────────────────────────┐   │
 │  │  Workflow 2: Dashboard             │   │
 │  │  • Runs at 3 AM UTC daily          │   │
@@ -68,8 +68,8 @@ This **unified repository** combines two powerful workflows into a single deploy
 │  │  • Generates beautiful HTML        │   │
 │  │  • Deploys to GitHub Pages         │   │
 │  └────────────────────────────────────┘   │
-│                                             │
-└─────────────────────────────────────────────┘
+│                                           │
+└───────────────────────────────────────────┘
                      │
                      ▼
          ┌──────────────────────┐
@@ -120,7 +120,7 @@ ort-management/
 │       ├── 1-trigger-ort-analysis.yml
 │       └── 2-generate-dashboard.yml
 ├── config/
-│   └── repositories.json          ← 🌟 Single config file!
+│   └── repositories.json          ←  Single config file!
 └── README.md
 ```
 
