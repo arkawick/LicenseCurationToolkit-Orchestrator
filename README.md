@@ -805,6 +805,6 @@ Your unified multi-repository ORT management system is now configured with:
 
 ---
 
-**Made with ❤️ for DevOps and Compliance teams**
+**For DevOps and Compliance teams**
 
 *Last Updated: 2025-01-27*
