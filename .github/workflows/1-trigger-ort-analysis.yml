@@ -1,0 +1,160 @@
+name: 1. Trigger ORT Analysis (Multi-Repo)
+
+on:
+  schedule:
+    # Run daily at 2 AM UTC to trigger ORT scans across all repos
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      repositories:
+        description: 'Comma-separated list of repos (e.g., repo1,repo2) - leave empty for all'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  load-config:
+    runs-on: ubuntu-latest
+    outputs:
+      repositories: ${{ steps.set-repos.outputs.repositories }}
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      workflow_name: ${{ steps.set-config.outputs.workflow_name }}
+      target_branch: ${{ steps.set-config.outputs.target_branch }}
+      max_parallel: ${{ steps.set-config.outputs.max_parallel }}
+      delay: ${{ steps.set-config.outputs.delay }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Load repository configuration
+      id: set-repos
+      run: |
+        REPOS=$(cat config/repositories.json | jq -c '.repositories')
+        echo "repositories=$REPOS" >> $GITHUB_OUTPUT
+        echo "📋 Loaded repositories: $REPOS"
+
+    - name: Set matrix configuration
+      id: set-matrix
+      run: |
+        REPOS=$(cat config/repositories.json | jq -c '.repositories')
+        MATRIX=$(echo "{\"repository\": $REPOS}" | jq -c .)
+        echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+        echo "🔧 Matrix configuration: $MATRIX"
+
+    - name: Load workflow configuration
+      id: set-config
+      run: |
+        WORKFLOW_NAME=$(cat config/repositories.json | jq -r '.workflow_config.ort_workflow_name')
+        TARGET_BRANCH=$(cat config/repositories.json | jq -r '.workflow_config.target_branch')
+        MAX_PARALLEL=$(cat config/repositories.json | jq -r '.workflow_config.max_parallel')
+        DELAY=$(cat config/repositories.json | jq -r '.workflow_config.trigger_delay_seconds')
+
+        echo "workflow_name=$WORKFLOW_NAME" >> $GITHUB_OUTPUT
+        echo "target_branch=$TARGET_BRANCH" >> $GITHUB_OUTPUT
+        echo "max_parallel=$MAX_PARALLEL" >> $GITHUB_OUTPUT
+        echo "delay=$DELAY" >> $GITHUB_OUTPUT
+
+        echo "⚙️ Workflow: $WORKFLOW_NAME"
+        echo "🌿 Branch: $TARGET_BRANCH"
+        echo "⚡ Max parallel: $MAX_PARALLEL"
+        echo "⏱️ Delay: $DELAY seconds"
+
+  trigger-ort-analysis:
+    needs: load-config
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJson(needs.load-config.outputs.matrix) }}
+      fail-fast: false
+      max-parallel: ${{ fromJson(needs.load-config.outputs.max_parallel) }}
+
+    steps:
+    - name: Trigger ORT workflow
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.PAT_TOKEN }}
+        script: |
+          const repoPath = '${{ matrix.repository }}';
+          const [owner, repo] = repoPath.split('/');
+
+          console.log(`📝 Repository: ${repoPath}`);
+          console.log(`📝 Owner: ${owner}`);
+          console.log(`📝 Repo: ${repo}`);
+
+          // Check if specific repos were requested
+          const requestedRepos = '${{ inputs.repositories }}';
+          if (requestedRepos) {
+            const requestedList = requestedRepos.split(',').map(r => r.trim());
+            if (!requestedList.includes(repo) && !requestedList.includes(repoPath)) {
+              console.log(`⏭️ Skipping ${repo} - not in requested list`);
+              return;
+            }
+          }
+
+          try {
+            console.log(`🚀 Triggering ORT analysis for ${owner}/${repo}`);
+
+            await github.rest.actions.createWorkflowDispatch({
+              owner: owner,
+              repo: repo,
+              workflow_id: '${{ needs.load-config.outputs.workflow_name }}',
+              ref: '${{ needs.load-config.outputs.target_branch }}'
+            });
+
+            console.log(`✅ Successfully triggered for ${owner}/${repo}`);
+          } catch (error) {
+            console.error(`❌ Failed to trigger ${owner}/${repo}: ${error.message}`);
+
+            // More detailed error information
+            if (error.status === 404) {
+              console.error(`   → Possible causes:`);
+              console.error(`      1. Workflow file '${{ needs.load-config.outputs.workflow_name }}' not found`);
+              console.error(`      2. Repository doesn't exist or PAT doesn't have access`);
+              console.error(`      3. Branch '${{ needs.load-config.outputs.target_branch }}' doesn't exist`);
+            } else if (error.status === 403) {
+              console.error(`   → PAT token doesn't have 'workflow' permission`);
+            }
+
+            core.setFailed(error.message);
+          }
+
+    - name: Wait between triggers
+      run: sleep ${{ needs.load-config.outputs.delay }}
+
+  generate-summary:
+    needs: [load-config, trigger-ort-analysis]
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Create execution summary
+      run: |
+        echo "## 📊 Multi-Repository ORT Analysis Triggered" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Timestamp:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 📋 Repositories Triggered:" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+
+        # Read repositories from config file
+        REPOS=$(cat config/repositories.json | jq -r '.repositories[]')
+
+        for repo in $REPOS; do
+          echo "- [$repo](https://github.com/$repo/actions)" >> $GITHUB_STEP_SUMMARY
+        done
+
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### ⚙️ Configuration:" >> $GITHUB_STEP_SUMMARY
+        echo "- **Workflow:** \`${{ needs.load-config.outputs.workflow_name }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch:** \`${{ needs.load-config.outputs.target_branch }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Max Parallel:** ${{ needs.load-config.outputs.max_parallel }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "🔍 **Next Steps:**" >> $GITHUB_STEP_SUMMARY
+        echo "1. Check individual repository Actions tabs for progress" >> $GITHUB_STEP_SUMMARY
+        echo "2. Wait for ORT scans to complete (~15-30 minutes)" >> $GITHUB_STEP_SUMMARY
+        echo "3. Dashboard will auto-update at 3 AM UTC (or run manually)" >> $GITHUB_STEP_SUMMARY
