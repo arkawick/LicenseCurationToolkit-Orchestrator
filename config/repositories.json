@@ -1,7 +1,10 @@
 {
   "repositories": [
     "arkawick/pandas-test",
-    "arkawick/requests-test"
+    "arkawick/requests-test",
+    "arkawick/sunflower-test",
+    "arkawick/spring-petclinic-test",
+    "arkawick/create-react-app-test"
   ],
   "workflow_config": {
     "ort_workflow_name": "advanced-integrated-workflow.yml",
